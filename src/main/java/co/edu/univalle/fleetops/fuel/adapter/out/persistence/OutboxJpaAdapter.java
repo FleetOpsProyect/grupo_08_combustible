@@ -4,6 +4,7 @@ import co.edu.univalle.fleetops.fuel.application.port.out.OutboxMessage;
 import co.edu.univalle.fleetops.fuel.application.port.out.OutboxPort;
 import co.edu.univalle.fleetops.fuel.crosscutting.CorrelationIdFilter;
 import co.edu.univalle.fleetops.fuel.domain.FuelAnomalyDetected;
+import co.edu.univalle.fleetops.fuel.domain.FuelRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.OffsetDateTime;
@@ -45,7 +46,16 @@ public class OutboxJpaAdapter implements OutboxPort {
         FuelAnomalyDetectedMessage message = FuelAnomalyDetectedMessage.of(eventId, occurredAt, correlationId(),
                 event);
         repository.save(new OutboxEventEntity(eventId, FuelAnomalyDetectedMessage.EVENT_TYPE,
-                event.fuelRecordId(), toJson(message), occurredAt));
+                event.fuelRecordId(), toJson(message, message.eventType()), occurredAt));
+    }
+
+    @Override
+    public void saveRecordRegistered(FuelRecord fuelRecord, OffsetDateTime occurredAt) {
+        UUID eventId = idGenerator.get();
+        FuelRecordRegisteredMessage message = FuelRecordRegisteredMessage.of(eventId, occurredAt, correlationId(),
+                fuelRecord);
+        repository.save(new OutboxEventEntity(eventId, FuelRecordRegisteredMessage.EVENT_TYPE,
+                fuelRecord.id(), toJson(message, message.eventType()), occurredAt));
     }
 
     @Override
@@ -69,11 +79,11 @@ public class OutboxJpaAdapter implements OutboxPort {
         return current == null || current.isBlank() ? idGenerator.get().toString() : current;
     }
 
-    private String toJson(FuelAnomalyDetectedMessage message) {
+    private String toJson(Object message, String eventType) {
         try {
             return objectMapper.writeValueAsString(message);
         } catch (JsonProcessingException serializationError) {
-            throw new IllegalStateException("Could not serialize " + message.eventType(), serializationError);
+            throw new IllegalStateException("Could not serialize " + eventType, serializationError);
         }
     }
 }
