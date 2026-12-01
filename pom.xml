@@ -22,6 +22,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <springdoc.version>2.8.17</springdoc.version>
         <resilience4j.version>2.4.0</resilience4j.version>
+        <aws-sdk.version>2.59.10</aws-sdk.version>
         <jacoco.version>0.8.15</jacoco.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>10.26.1</checkstyle.version>
@@ -33,6 +34,18 @@
         <!-- Display name in SonarCloud; without it the scanner uses the Maven <name> -->
         <sonar.projectName>grupo_08_combustible</sonar.projectName>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Inbound REST adapter + Bean Validation -->
@@ -75,6 +88,18 @@
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-circuitbreaker</artifactId>
             <version>${resilience4j.version}</version>
+        </dependency>
+
+        <!-- Outbound event adapter: SNS topic fleetops_fuel_events (only the synchronous HTTP client) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sns</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Health and metrics (Actuator, Micrometer, Prometheus) -->
