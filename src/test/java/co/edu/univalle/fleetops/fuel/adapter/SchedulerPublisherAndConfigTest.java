@@ -3,20 +3,26 @@ package co.edu.univalle.fleetops.fuel.adapter;
 import static co.edu.univalle.fleetops.fuel.FuelTestData.BOGOTA;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import co.edu.univalle.fleetops.fuel.adapter.in.scheduler.OutboxRelayScheduler;
 import co.edu.univalle.fleetops.fuel.adapter.out.event.LoggingEventPublisherAdapter;
 import co.edu.univalle.fleetops.fuel.application.port.in.RelayOutboxUseCase;
 import co.edu.univalle.fleetops.fuel.application.port.out.OutboxMessage;
+import co.edu.univalle.fleetops.fuel.crosscutting.OutboxEventStored;
 import co.edu.univalle.fleetops.fuel.utilities.AppConfig;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.TaskScheduler;
 
 /** Scheduler, temporary publisher and wiring of the configuration classes. */
 class SchedulerPublisherAndConfigTest {
@@ -26,11 +32,28 @@ class SchedulerPublisherAndConfigTest {
         // Given
         RelayOutboxUseCase useCase = mock(RelayOutboxUseCase.class);
         when(useCase.relayPending()).thenReturn(2, 0);
-        OutboxRelayScheduler scheduler = new OutboxRelayScheduler(useCase);
+        OutboxRelayScheduler scheduler = new OutboxRelayScheduler(useCase, mock(TaskScheduler.class));
 
         // When / Then
         assertThat(scheduler.relay()).isEqualTo(2);
         assertThat(scheduler.relay()).isZero();
+    }
+
+    @Test
+    void should_relay_right_away_when_an_event_is_stored() {
+        // Given
+        RelayOutboxUseCase useCase = mock(RelayOutboxUseCase.class);
+        TaskScheduler taskScheduler = mock(TaskScheduler.class);
+        OutboxRelayScheduler scheduler = new OutboxRelayScheduler(useCase, taskScheduler);
+
+        // When
+        scheduler.onOutboxEventStored(new OutboxEventStored(UUID.randomUUID()));
+
+        // Then: the run is handed to the scheduler thread, and that run publishes
+        ArgumentCaptor<Runnable> run = ArgumentCaptor.forClass(Runnable.class);
+        verify(taskScheduler).schedule(run.capture(), any(Instant.class));
+        run.getValue().run();
+        verify(useCase).relayPending();
     }
 
     @Test
