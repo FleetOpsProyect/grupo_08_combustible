@@ -4,6 +4,8 @@ import co.edu.univalle.fleetops.fuel.application.exception.EventPublicationExcep
 import co.edu.univalle.fleetops.fuel.application.port.out.EventPublisherPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.OutboxMessage;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue;
@@ -15,6 +17,8 @@ import software.amazon.awssdk.services.sns.model.PublishRequest;
  * so each consumer subscribes its SQS queue with a filter policy on it (shared convention of the groups).
  */
 public class SnsEventPublisherAdapter implements EventPublisherPort, AutoCloseable {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SnsEventPublisherAdapter.class);
 
     /** Message attribute that the subscribers filter on. */
     static final String EVENT_TYPE_ATTRIBUTE = "event_type";
@@ -46,6 +50,8 @@ public class SnsEventPublisherAdapter implements EventPublisherPort, AutoCloseab
         try {
             snsClient.publish(request);
         } catch (SdkException brokerError) {
+            LOG.warn("SNS did not receive event_type={} event_id={}; it stays in the outbox and is retried: {}",
+                    message.eventType(), message.eventId(), brokerError.getMessage());
             throw new EventPublicationException(
                     "SNS did not receive " + message.eventType() + " " + message.eventId(), brokerError);
         }
