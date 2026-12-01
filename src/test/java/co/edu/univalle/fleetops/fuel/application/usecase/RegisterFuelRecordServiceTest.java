@@ -101,7 +101,8 @@ class RegisterFuelRecordServiceTest {
         ArgumentCaptor<VehicleFuelAverage> savedAverage = ArgumentCaptor.forClass(VehicleFuelAverage.class);
         verify(vehicleAveragePort).save(savedAverage.capture());
         assertThat(savedAverage.getValue().sampleCount()).isEqualTo(3);
-        verifyNoInteractions(outboxPort);
+        verify(outboxPort).saveRecordRegistered(result, NOW);
+        verify(outboxPort, never()).save(any(FuelAnomalyDetected.class), any());
     }
 
     @Test
@@ -121,6 +122,7 @@ class RegisterFuelRecordServiceTest {
         ArgumentCaptor<FuelAnomalyDetected> event = ArgumentCaptor.forClass(FuelAnomalyDetected.class);
         verify(outboxPort).save(event.capture(), any());
         assertThat(event.getValue().averageEfficiencyKmPerGallon()).isEqualByComparingTo("20.00");
+        verify(outboxPort).saveRecordRegistered(result, NOW);
         verify(vehicleAveragePort, never()).save(any());
     }
 
@@ -156,7 +158,8 @@ class RegisterFuelRecordServiceTest {
         assertThat(result.efficiencyKmPerGallon()).isNull();
         assertThat(result.anomalousConsumption()).isFalse();
         verify(fuelRecordRepository, never()).findOpenTankSegment(any());
-        verifyNoInteractions(outboxPort);
+        verify(outboxPort).saveRecordRegistered(result, NOW);
+        verify(outboxPort, never()).save(any(FuelAnomalyDetected.class), any());
         verify(vehicleAveragePort, never()).save(any());
     }
 
