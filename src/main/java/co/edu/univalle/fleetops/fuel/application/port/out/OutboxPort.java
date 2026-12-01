@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.fuel.application.port.out;
 
 import co.edu.univalle.fleetops.fuel.domain.FuelAnomalyDetected;
+import co.edu.univalle.fleetops.fuel.domain.FuelRecord;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,14 @@ public interface OutboxPort {
      * @param occurredAt moment the event happened
      */
     void save(FuelAnomalyDetected event, OffsetDateTime occurredAt);
+
+    /**
+     * Stores the creation event of a fuel record (fuel_record_registered_event), published for every record.
+     *
+     * @param fuelRecord the stored fuel record
+     * @param occurredAt moment the record was stored
+     */
+    void saveRecordRegistered(FuelRecord fuelRecord, OffsetDateTime occurredAt);
 
     /**
      * Pending events, oldest first.

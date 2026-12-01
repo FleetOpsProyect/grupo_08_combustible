@@ -27,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Use case: register a refueling.
  * Validates the assignment (G2) and the route (G6), calculates the efficiency, decides the anomaly and,
- * in one transaction, stores the record, updates the vehicle average or leaves the event in the outbox.
+ * in one transaction, stores the record, leaves fuel_record_registered_event in the outbox and either updates
+ * the vehicle average or also leaves fuel_anomaly_detected_event.
  */
 public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
 
@@ -95,6 +96,7 @@ public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
                 command.gallonsPurchased(), command.totalCost(), command.odometerKm(), command.fullTank(),
                 efficiency.orElse(null), anomalous, now));
 
+        outboxPort.saveRecordRegistered(saved, now);
         if (anomalous) {
             outboxPort.save(FuelAnomalyDetected.of(saved, average), now);
         } else {
