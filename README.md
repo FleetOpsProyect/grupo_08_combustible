@@ -26,6 +26,7 @@ Fuel microservice of **FleetOps**, the fleet management backend of FleetCorp S.A
 | Database | PostgreSQL (one database per service) | 16.15 |
 | Migrations | Flyway | managed by Spring Boot |
 | HTTP clients | Spring RestClient | managed by Spring Boot |
+| Events | AWS SDK for Java v2 (SNS) | 2.59.10 |
 | Resilience | Resilience4j Circuit Breaker + 2 s timeout | 2.4.0 |
 | API docs | springdoc OpenAPI + Scalar | 2.8.17 |
 | Metrics | Micrometer + Prometheus registry | managed by Spring Boot |
@@ -53,7 +54,7 @@ The service uses a **hexagonal architecture** (ports and adapters). The core (do
                  │                └──────▶ Outbound ports                   │
                  └──────────────────────────────┬───────────────────────────┘
                                                 ▼
-                     Outbound adapters: PostgreSQL · Assignments (G2) · Routes (G6) · Event broker
+                     Outbound adapters: PostgreSQL · Assignments (G2) · Routes (G6) · SNS
 ```
 
 | Layer | Package | Role |
@@ -69,7 +70,7 @@ The service uses a **hexagonal architecture** (ports and adapters). The core (do
 
 Key decisions, from the G08 Software Architecture Document:
 - **Synchronous calls to G2 and G6:** 2 s timeout and Circuit Breaker. If either fails, the service answers 503 and stores nothing.
-- **Transactional Outbox:** the anomaly event is saved in the same transaction as the fuel record, and a scheduler publishes it later.
+- **Transactional Outbox:** the events are saved in the same transaction as the fuel record, and a scheduler publishes them later to SNS.
 - **Anomaly rule:** an anomaly is a drop of more than 30 % against the vehicle average. It needs at least 2 previous efficiencies, and anomalous values never enter the average. Both values are configurable.
 - **Contract:** English and snake_case, dates in GMT-5, and a common error body (`code`, `message`, `timestamp`, `path`, `errors`).
 
@@ -111,7 +112,7 @@ docker compose up --build
 | Prometheus | http://localhost:9090 |
 | Grafana (dashboard *Fuel Service (G08)*) | http://localhost:3000 |
 
-> **Note:** Assignments (G2) and Telemetry and Routes (G6) are not deployed yet. Docker Compose starts a **WireMock** container that simulates them; when the real services exist, only `ASSIGNMENTS_BASE_URL` and `ROUTES_BASE_URL` change. The event broker is not chosen yet either, so the anomaly event is written to the log.
+> **Note:** Assignments (G2) and Telemetry and Routes (G6) are not deployed yet. Docker Compose starts a **WireMock** container that simulates them; when the real services exist, only `ASSIGNMENTS_BASE_URL` and `ROUTES_BASE_URL` change. Locally and in CI `FUEL_EVENTS_TOPIC_ARN` is empty, so the events are written to the log instead of SNS.
 
 Test data simulated by WireMock:
 
@@ -200,9 +201,16 @@ Request body of `POST /fuel_records`:
 }
 ```
 
-**Published event:** `fuel_anomaly_detected_event`.
-- It uses the shared envelope: `event_id`, `event_type`, `occurred_at`, `source`, `correlation_id`, `data`.
-- Notifications (G4) consumes it.
+**Published events**, both in the SNS topic `fleetops_fuel_events` (standard, `us-east-2`):
+
+| Event (`event_type` attribute) | When | Consumer |
+|--------------------------------|------|----------|
+| `fuel_record_registered_event` | Every fuel record stored (201) | Reports (G10), for its fuel projection |
+| `fuel_anomaly_detected_event`  | The fuel record is anomalous consumption | Notifications (G4) |
+
+- Both use the shared envelope: `event_id`, `event_type`, `occurred_at`, `source`, `correlation_id`, `data`.
+- The message is the raw JSON and the event name also goes in the `event_type` message attribute. Each consumer subscribes its standard SQS queue with a filter policy on it and raw message delivery.
+- Delivery is at least once: consumers deduplicate by `event_id`.
 
 > **Note:** authentication and roles are handled by the AWS API Gateway (`fleetops-authorizer`, see below), before the request reaches the service. Checking that a driver only registers fuel on their own assignment (403) belongs to phase 2 of the shared conventions.
 
@@ -295,6 +303,13 @@ mkdir -p ~/fleetops-fuel-service   # then create ~/fleetops-fuel-service/.env fr
 
 The instance must be running for the deployment to work.
 
+**SNS topic of the events** (one time, in the AWS account of the instance):
+
+1. Create the standard topic `fleetops_fuel_events` in `us-east-2` and put its ARN in `FUEL_EVENTS_TOPIC_ARN` of the instance `.env`.
+2. Give the instance an IAM role whose only permission is `sns:Publish` on that topic. The SDK takes the credentials from the role, so no AWS key goes in `.env`.
+3. Set the instance metadata hop limit to 2, so the container can read the role credentials (IMDSv2).
+4. Add each consumer account to the topic access policy with `sns:Subscribe`; the consumer subscribes its own SQS queue.
+
 ## Secrets and variables
 
 Configure in *Settings → Secrets and variables → Actions*:
@@ -350,7 +365,7 @@ fleetops-fuel-service/
     │   │   ├── in/scheduler/   ← OutboxRelayScheduler
     │   │   ├── out/rest/       ← Assignments and Routes clients + Resilience4j
     │   │   ├── out/persistence/← JPA entities, repositories and adapters
-    │   │   └── out/event/      ← Event publisher (log until the broker is chosen)
+    │   │   └── out/event/      ← Event publisher: SNS, or the log when there is no topic
     │   ├── crosscutting/       ← Correlation id, validation, error handling
     │   └── utilities/          ← Configuration, clock, wiring, API docs
     ├── main/resources/

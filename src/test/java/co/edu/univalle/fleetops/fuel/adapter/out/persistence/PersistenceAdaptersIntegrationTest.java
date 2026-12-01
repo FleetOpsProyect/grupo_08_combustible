@@ -201,6 +201,26 @@ class PersistenceAdaptersIntegrationTest {
     }
 
     @Test
+    void should_store_registered_event_with_null_efficiency_for_partial_tank() {
+        // Given
+        FuelRecord partial = fuelRecords.save(record("3200.0", "5.000", false, null, false, NOW));
+
+        // When
+        outbox.saveRecordRegistered(partial, NOW);
+        List<OutboxMessage> pending = outbox.findPending(10);
+
+        // Then
+        assertThat(pending).hasSize(1);
+        assertThat(pending.get(0).eventType()).isEqualTo("fuel_record_registered_event");
+        assertThat(pending.get(0).payload())
+                .contains("\"event_type\":\"fuel_record_registered_event\"", "\"source\":\"fuel\"")
+                .contains("\"fuel_record_id\":\"" + partial.id() + "\"", "\"route_id\"", "\"odometer_km\"")
+                .contains("\"full_tank\":false", "\"efficiency_km_per_gallon\":null")
+                .contains("\"anomalous_consumption\":false", "\"recorded_at\"")
+                .containsPattern("\"correlation_id\":\"[0-9a-f-]{36}\"");
+    }
+
+    @Test
     void should_generate_correlation_id_when_there_is_no_request() {
         // Given
         FuelRecord anomalous = fuelRecords.save(record("3100.0", "12.000", true, decimal("8.00"), true, NOW));
