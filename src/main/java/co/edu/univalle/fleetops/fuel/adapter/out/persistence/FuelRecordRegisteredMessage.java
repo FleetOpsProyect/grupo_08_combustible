@@ -38,7 +38,7 @@ record FuelRecordRegisteredMessage(
     record Data(
             UUID fuelRecordId,
             UUID assignmentId,
-            UUID vehicleId,
+            String vehicleId,
             UUID driverId,
             UUID routeId,
             BigDecimal gallonsPurchased,

@@ -38,7 +38,7 @@ record FuelAnomalyDetectedMessage(
     record Data(
             UUID fuelRecordId,
             UUID assignmentId,
-            UUID vehicleId,
+            String vehicleId,
             UUID driverId,
             UUID routeId,
             BigDecimal efficiencyKmPerGallon,

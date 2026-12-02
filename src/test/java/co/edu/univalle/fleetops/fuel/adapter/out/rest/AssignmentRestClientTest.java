@@ -25,7 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-/** Outbound REST adapter of G2: contract translation, 404, failures and open circuit. */
+/** Outbound REST adapter of G2 (real response shape of ms-asignaciones): translation, 404, failures, circuit. */
 class AssignmentRestClientTest {
 
     private static final String BASE_URL = "http://assignments.test";
@@ -40,7 +40,7 @@ class AssignmentRestClientTest {
                 .requestInterceptor(new CorrelationIdPropagationInterceptor());
         server = MockRestServiceServer.bindTo(builder).build();
         circuitBreaker = CircuitBreaker.ofDefaults("assignments-test");
-        client = new AssignmentRestClient(builder.build(), circuitBreaker, "IN_PROGRESS");
+        client = new AssignmentRestClient(builder.build(), circuitBreaker, "EN_CURSO");
     }
 
     @AfterEach
@@ -55,8 +55,11 @@ class AssignmentRestClientTest {
         server.expect(requestTo(BASE_URL + "/assignment/" + ASSIGNMENT_ID))
                 .andExpect(header(CorrelationIdFilter.HEADER, "corr-g2"))
                 .andRespond(withSuccess("""
-                        {"state": "IN_PROGRESS", "vehicle_id": "%s", "driver_id": "%s", "origin": "Cali"}
-                        """.formatted(VEHICLE_ID, DRIVER_ID), MediaType.APPLICATION_JSON));
+                        {"created_at": "2026-12-01T23:00:34.460885+00:00", "destination": null,
+                         "driver_id": "%s", "employee_id": "emp-ghost-test", "end_date": "2026-12-06",
+                         "id": "%s", "origin": null, "start_date": "2026-12-01", "status": "EN_CURSO",
+                         "vehicle_id": "%s", "vehicle_type": "CAMIONETA"}
+                        """.formatted(DRIVER_ID, ASSIGNMENT_ID, VEHICLE_ID), MediaType.APPLICATION_JSON));
 
         // When
         Optional<AssignmentInfo> assignment = client.findById(ASSIGNMENT_ID);
@@ -67,10 +70,10 @@ class AssignmentRestClientTest {
     }
 
     @Test
-    void should_mark_not_in_progress_when_state_is_different() {
+    void should_mark_not_in_progress_when_status_is_different() {
         server.expect(requestTo(BASE_URL + "/assignment/" + ASSIGNMENT_ID))
                 .andRespond(withSuccess("""
-                        {"state": "PENDING", "vehicle_id": "%s", "driver_id": "%s"}
+                        {"status": "PENDIENTE", "vehicle_id": "%s", "driver_id": "%s"}
                         """.formatted(VEHICLE_ID, DRIVER_ID), MediaType.APPLICATION_JSON));
 
         assertThat(client.findById(ASSIGNMENT_ID)).hasValueSatisfying(info -> assertThat(info.inProgress()).isFalse());
