@@ -1,5 +1,5 @@
 # Local environment of the Fuel service: its own PostgreSQL 16, Prometheus and Grafana, a WireMock that simulates Assignments (G2)
-# and Telemetry and Routes (G6) until they are deployed, and the service itself.
+# until it is reachable, and the service itself. Telemetry and Routes (G6) is the real service (ROUTES_BASE_URL).
 #   Everything in Docker:          docker compose up --build
 #   Service from the IDE instead:  docker compose up -d fuel-db dependencies-mock
 
@@ -22,7 +22,7 @@ services:
     networks:
       - fuel-net
 
-  # [Archetype Convention Addition] Test double of G2 and G6 (stubs in ./wiremock/mappings)
+  # [Archetype Convention Addition] Test double of G2 (stubs in ./wiremock/mappings)
   dependencies-mock:
     image: wiremock/wiremock:3.13.2-alpine
     ports:
@@ -42,11 +42,10 @@ services:
       context: .
     env_file:
       - .env
-    # Addresses inside the compose network (they replace the localhost values of .env)
+    # Addresses inside the compose network (they replace the values of .env)
     environment:
       DB_URL: jdbc:postgresql://fuel-db:5432/${DB_NAME}
       ASSIGNMENTS_BASE_URL: http://dependencies-mock:8080
-      ROUTES_BASE_URL: http://dependencies-mock:8080
     ports:
       - "${APP_PORT}:${SERVER_PORT}"
       - "${MANAGEMENT_PORT}:${MANAGEMENT_PORT}"

@@ -46,7 +46,7 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/fleetops-fuel-service:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/fleetops-fuel-service:${{ github.sha }}
 
-      - name: Copy the production compose file and the G2/G6 stubs to EC2
+      - name: Copy the production compose file and the G2 stubs to EC2
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.EC2_HOST }}
