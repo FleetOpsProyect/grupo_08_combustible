@@ -56,12 +56,12 @@ public class FuelRecordJpaAdapter implements FuelRecordRepositoryPort {
     }
 
     @Override
-    public Optional<BigDecimal> findLastOdometerKm(UUID vehicleId) {
+    public Optional<BigDecimal> findLastOdometerKm(String vehicleId) {
         return Optional.ofNullable(repository.findMaxOdometerKm(vehicleId));
     }
 
     @Override
-    public Optional<TankSegment> findOpenTankSegment(UUID vehicleId) {
+    public Optional<TankSegment> findOpenTankSegment(String vehicleId) {
         return repository.findFirstByVehicleIdAndFullTankTrueOrderByOdometerKmDesc(vehicleId)
                 .map(lastFull -> new TankSegment(
                         lastFull.getOdometerKm(),

@@ -17,7 +17,7 @@ public final class FuelTestData {
 
     public static final UUID FUEL_RECORD_ID = UUID.fromString("f0000000-0000-4000-8000-000000000001");
     public static final UUID ASSIGNMENT_ID = UUID.fromString("a1111111-1111-4111-8111-111111111111");
-    public static final UUID VEHICLE_ID = UUID.fromString("b1111111-1111-4111-8111-111111111111");
+    public static final String VEHICLE_ID = "veh-1";
     public static final UUID DRIVER_ID = UUID.fromString("c1111111-1111-4111-8111-111111111111");
     public static final UUID ROUTE_ID = UUID.fromString("d1111111-1111-4111-8111-111111111111");
 

@@ -71,7 +71,7 @@ public class FuelRecordController {
     @GetMapping
     @Operation(summary = "List fuel records with filters and the summary block (Fleet Administrator, Reports)")
     FuelRecordPageResponse search(
-            @RequestParam(name = "vehicle_id", required = false) UUID vehicleId,
+            @RequestParam(name = "vehicle_id", required = false) String vehicleId,
             @RequestParam(name = "assignment_id", required = false) UUID assignmentId,
             @RequestParam(name = "route_id", required = false) UUID routeId,
             @RequestParam(name = "anomalous_consumption", required = false) Boolean anomalousConsumption,
