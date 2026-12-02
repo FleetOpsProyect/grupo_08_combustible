@@ -5,7 +5,6 @@
 .env
 target
 src/test
-wiremock
 *.md
 *.log
 node_modules

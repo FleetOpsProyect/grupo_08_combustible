@@ -113,16 +113,7 @@ docker compose up --build
 | Prometheus | http://localhost:9090 |
 | Grafana (dashboard *Fuel Service (G08)*) | http://localhost:3000 |
 
-> **Note:** Telemetry and Routes (G6) is the real service (`ROUTES_BASE_URL`). Assignments (G2) is not reachable yet, so Docker Compose starts a **WireMock** container that simulates it; when it is, only `ASSIGNMENTS_BASE_URL` changes and WireMock is removed. Locally and in CI `FUEL_EVENTS_TOPIC_ARN` is empty, so the events are written to the log instead of SNS.
-
-Assignments simulated by WireMock (G2):
-
-| `assignment_id` | Result |
-|-----------------|--------|
-| `a1111111-1111-4111-8111-111111111111` | In progress; then the real G6 is asked for its route (201 if it has one, 409 `ROUTE_NOT_IN_PROGRESS` if not) |
-| `a2222222-2222-4222-8222-222222222222` | 409 `ASSIGNMENT_NOT_IN_PROGRESS` |
-| `a4444444-4444-4444-8444-444444444444` | 503 `DEPENDENCY_UNAVAILABLE` (G2 answers after 3 s) |
-| any other id | 404 `ASSIGNMENT_NOT_FOUND` |
+> **Note:** `POST /fuel_records` calls the real Assignments (G2, `GET /assignment/{assignment_id}`) and Telemetry and Routes (G6) services, by IP (`ASSIGNMENTS_BASE_URL`, `ROUTES_BASE_URL`). Their security groups let in the EC2 of this service, so from a developer machine that call may answer 503 `DEPENDENCY_UNAVAILABLE`; the queries (`GET /fuel_records`) always work. `vehicle_id` is free text, as G2 and G6 send it (for example `veh-1`). Locally and in CI `FUEL_EVENTS_TOPIC_ARN` is empty, so the events are written to the log instead of SNS.
 
 To start again with an empty database: `docker compose down -v`.
 
@@ -132,12 +123,12 @@ The service reads the `.env` file of the project root by itself, so the IDE need
 
 1. Open the project folder in IntelliJ. It is detected as a Maven project; set the **Project SDK to Java 21**.
 2. Copy the configuration: `cp .env.example .env`.
-3. Start the database and the G2 simulator. Choose one option:
-   - **With Docker (only the dependencies):**
+3. Start the database. Choose one option:
+   - **With Docker (only the database):**
      ```bash
-     docker compose up -d fuel-db dependencies-mock
+     docker compose up -d fuel-db
      ```
-     PostgreSQL is published on port **5433** (so it does not clash with a native PostgreSQL on 5432) and WireMock on **8089**.
+     PostgreSQL is published on port **5433** (so it does not clash with a native PostgreSQL on 5432).
    - **Without Docker:**
      - Use a native PostgreSQL 16 and create the database:
        ```sql
@@ -145,11 +136,6 @@ The service reads the `.env` file of the project root by itself, so the IDE need
        CREATE DATABASE fleetops_fuel OWNER fuel_user;
        ```
        Then set `DB_URL=jdbc:postgresql://localhost:5432/fleetops_fuel` in `.env`.
-     - Run WireMock as a plain Java process with the same stubs:
-       ```bash
-       curl -LO https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/3.13.2/wiremock-standalone-3.13.2.jar
-       java -jar wiremock-standalone-3.13.2.jar --port 8089 --root-dir wiremock
-       ```
 4. Run `FuelApplication` (green arrow next to `main`). Flyway creates the tables on startup.
 
 | Service | URL |
@@ -193,7 +179,7 @@ Request body of `POST /fuel_records`:
 
 ```json
 {
-  "assignment_id": "a1111111-1111-4111-8111-111111111111",
+  "assignment_id": "41c5460e-add4-4984-8f8a-c097948b0d1b",
   "gallons_purchased": 10.5,
   "total_cost": 157500.00,
   "odometer_km": 45210.0,
@@ -285,7 +271,7 @@ SonarCloud and Qodo run only on `develop`, as asked in class, so the monthly Qod
 `.github/workflows/cd.yml` runs on every push to `main` (a release merged from `develop`):
 
 1. Builds the image and pushes it to Docker Hub as `latest` and with the commit hash
-2. Copies `docker-compose.prod.yml` and the WireMock stubs to the EC2 instance
+2. Copies `docker-compose.prod.yml` to the EC2 instance
 3. Runs `docker compose pull` and `docker compose up -d` on the instance
 
 **One-time setup of the EC2 instance** (Amazon Linux 2023, t3.micro, `APP_PORT` open in the security group and the monitoring ports open to the team IPs, see [Monitoring of EC2](#monitoring-of-ec2)):
@@ -295,7 +281,7 @@ sudo dnf install -y docker && sudo systemctl enable --now docker && sudo usermod
 sudo mkdir -p /usr/libexec/docker/cli-plugins
 sudo curl -SL https://github.com/docker/compose/releases/download/v2.39.4/docker-compose-linux-x86_64 -o /usr/libexec/docker/cli-plugins/docker-compose
 sudo chmod +x /usr/libexec/docker/cli-plugins/docker-compose
-# 2 GB of swap: the t3.micro has 1 GB of RAM for the service, WireMock and the exporters (the database is on Neon)
+# 2 GB of swap: the t3.micro has 1 GB of RAM for the service and the exporters (the database is on Neon)
 sudo dd if=/dev/zero of=/swapfile bs=1M count=2048 && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
 echo '/swapfile swap swap defaults 0 0' | sudo tee -a /etc/fstab
 mkdir -p ~/fleetops-fuel-service   # then create ~/fleetops-fuel-service/.env from .env.example
@@ -341,14 +327,13 @@ Configure in *Settings → Secrets and variables → Actions*:
 ```
 fleetops-fuel-service/
 ├── .env.example                ← Every environment variable, documented
-├── docker-compose.yml          ← PostgreSQL 16 + WireMock (G2) + the service
+├── docker-compose.yml          ← PostgreSQL 16 + the service + Prometheus and Grafana
 ├── docker-compose.prod.yml     ← Service + exporters on EC2, using the image from Docker Hub
 ├── Dockerfile                  ← Multi-stage build, non-root runtime user
 ├── checkstyle.xml              ← Local static analysis rules
 ├── pom.xml
 ├── .github/workflows/ci.yml    ← CI: tests, coverage, Checkstyle, build, SonarCloud, Qodo
 ├── .github/workflows/cd.yml    ← CD: Docker Hub + deployment to AWS EC2
-├── wiremock/mappings/          ← Simulated responses of Assignments (G2)
 ├── monitoring/                 ← Prometheus scrape config, Grafana datasource and dashboard
 │   └── ec2/                    ← Local Prometheus + Grafana that monitor the EC2 instance (dojo)
 └── src/
