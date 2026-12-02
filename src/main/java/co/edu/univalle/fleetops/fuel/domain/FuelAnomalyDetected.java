@@ -11,7 +11,7 @@ import java.util.UUID;
 public record FuelAnomalyDetected(
         UUID fuelRecordId,
         UUID assignmentId,
-        UUID vehicleId,
+        String vehicleId,
         UUID driverId,
         UUID routeId,
         BigDecimal efficiencyKmPerGallon,

@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.fuel.adapter.out.rest;
 
+import co.edu.univalle.fleetops.fuel.crosscutting.AuthorizationPropagationInterceptor;
 import co.edu.univalle.fleetops.fuel.crosscutting.CorrelationIdPropagationInterceptor;
 import co.edu.univalle.fleetops.fuel.utilities.AppConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -12,23 +13,27 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Wires the outbound REST adapters: one RestClient per dependency with connect and read timeout
- * (2 s, from configuration), the X-Correlation-Id propagation, and one Circuit Breaker per dependency.
+ * (2 s, from configuration), the X-Correlation-Id and Authorization propagation, and one Circuit Breaker
+ * per dependency.
  */
 @Configuration
 public class Resilience4jConfig {
 
     @Bean
     AssignmentRestClient assignmentRestClient(RestClient.Builder builder, AppConfig config,
-                                              CorrelationIdPropagationInterceptor correlationId) {
-        RestClient client = restClient(builder, config.assignments().baseUrl(), config, correlationId);
+                                              CorrelationIdPropagationInterceptor correlationId,
+                                              AuthorizationPropagationInterceptor authorization) {
+        RestClient client = restClient(builder, config.assignments().baseUrl(), config, correlationId,
+                authorization);
         return new AssignmentRestClient(client, circuitBreaker(AssignmentRestClient.DEPENDENCY, config),
                 config.assignments().inProgressState());
     }
 
     @Bean
     RouteRestClient routeRestClient(RestClient.Builder builder, AppConfig config,
-                                    CorrelationIdPropagationInterceptor correlationId) {
-        RestClient client = restClient(builder, config.routes().baseUrl(), config, correlationId);
+                                    CorrelationIdPropagationInterceptor correlationId,
+                                    AuthorizationPropagationInterceptor authorization) {
+        RestClient client = restClient(builder, config.routes().baseUrl(), config, correlationId, authorization);
         return new RouteRestClient(client, circuitBreaker(RouteRestClient.DEPENDENCY, config),
                 config.routes().inProgressStatus());
     }
@@ -45,7 +50,8 @@ public class Resilience4jConfig {
     }
 
     private static RestClient restClient(RestClient.Builder builder, String baseUrl, AppConfig config,
-                                         CorrelationIdPropagationInterceptor correlationId) {
+                                         CorrelationIdPropagationInterceptor correlationId,
+                                         AuthorizationPropagationInterceptor authorization) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         Duration timeout = Duration.ofMillis(config.http().timeoutMs());
         requestFactory.setConnectTimeout(timeout);
@@ -54,6 +60,7 @@ public class Resilience4jConfig {
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .requestInterceptor(correlationId)
+                .requestInterceptor(authorization)
                 .build();
     }
 }

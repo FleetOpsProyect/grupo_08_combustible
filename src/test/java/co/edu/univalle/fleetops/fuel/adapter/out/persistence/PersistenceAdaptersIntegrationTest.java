@@ -147,7 +147,7 @@ class PersistenceAdaptersIntegrationTest {
 
     @Test
     void should_return_zero_summary_when_nothing_matches() {
-        FuelRecordPage empty = fuelRecords.search(new FuelRecordFilter(UUID.randomUUID(), null, null, null, null,
+        FuelRecordPage empty = fuelRecords.search(new FuelRecordFilter("veh-unknown", null, null, null, null,
                 null), new PageQuery(0, 20));
 
         assertThat(empty.content()).isEmpty();

@@ -6,7 +6,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
-import java.util.UUID;
 
 /**
  * JPA entity of the vehicle_fuel_averages table.
@@ -19,7 +18,7 @@ public class VehicleFuelAverageEntity {
 
     @Id
     @Column(name = "vehicle_id")
-    private UUID vehicleId;
+    private String vehicleId;
 
     @Column(name = "efficiency_sum", nullable = false)
     private BigDecimal efficiencySum;
@@ -35,7 +34,7 @@ public class VehicleFuelAverageEntity {
         // Required by JPA
     }
 
-    VehicleFuelAverageEntity(UUID vehicleId) {
+    VehicleFuelAverageEntity(String vehicleId) {
         this.vehicleId = vehicleId;
     }
 
@@ -44,7 +43,7 @@ public class VehicleFuelAverageEntity {
         this.sampleCount = count;
     }
 
-    UUID getVehicleId() {
+    String getVehicleId() {
         return vehicleId;
     }
 
