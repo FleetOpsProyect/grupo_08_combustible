@@ -11,7 +11,8 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Outbound adapter (Adapter and Anti-Corruption Layer): asks Telemetry and Routes (G6) for the route in
- * progress of an assignment, with a 2 s timeout and a Circuit Breaker.
+ * progress of an assignment with GET /route?asignacion_id={id}&estado=EN_CURSO, with a 2 s timeout and a
+ * Circuit Breaker. G6 answers in Spanish ("contenido"); this class translates it to a route id.
  */
 public class RouteRestClient implements RoutePort {
 
@@ -26,7 +27,7 @@ public class RouteRestClient implements RoutePort {
      *
      * @param restClient       client with the base URL, timeouts and correlation id
      * @param circuitBreaker   circuit of this dependency
-     * @param inProgressStatus value of the status filter for a route in progress
+     * @param inProgressStatus value of the "estado" filter for a route in progress (EN_CURSO)
      */
     public RouteRestClient(RestClient restClient, CircuitBreaker circuitBreaker, String inProgressStatus) {
         this.restClient = restClient;
@@ -45,14 +46,14 @@ public class RouteRestClient implements RoutePort {
 
     private Optional<UUID> fetch(UUID assignmentId) {
         RoutePageResponse page = restClient.get()
-                .uri(builder -> builder.path("/routes")
-                        .queryParam("assignment_id", assignmentId)
-                        .queryParam("status", inProgressStatus)
+                .uri(builder -> builder.path("/route")
+                        .queryParam("asignacion_id", assignmentId)
+                        .queryParam("estado", inProgressStatus)
                         .build())
                 .retrieve()
                 .body(RoutePageResponse.class);
         return Optional.ofNullable(page)
-                .map(RoutePageResponse::content)
+                .map(RoutePageResponse::contenido)
                 .flatMap(routes -> routes.stream().findFirst())
                 .map(RoutePageResponse.Route::id);
     }

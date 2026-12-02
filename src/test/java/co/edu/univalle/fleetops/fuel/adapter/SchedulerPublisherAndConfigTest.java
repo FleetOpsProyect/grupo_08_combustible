@@ -72,14 +72,15 @@ class SchedulerPublisherAndConfigTest {
                         co.edu.univalle.fleetops.fuel.utilities.ClockProvider.class,
                         co.edu.univalle.fleetops.fuel.utilities.OpenApiDocs.class,
                         co.edu.univalle.fleetops.fuel.adapter.out.rest.Resilience4jConfig.class,
-                        co.edu.univalle.fleetops.fuel.crosscutting.CorrelationIdPropagationInterceptor.class)
+                        co.edu.univalle.fleetops.fuel.crosscutting.CorrelationIdPropagationInterceptor.class,
+                        co.edu.univalle.fleetops.fuel.crosscutting.AuthorizationPropagationInterceptor.class)
                 .withPropertyValues(
                         "fuel.time-zone=America/Bogota",
                         "fuel.anomaly.threshold-percent=30", "fuel.anomaly.minimum-samples=2",
                         "fuel.outbox.relay-interval-ms=5000", "fuel.outbox.batch-size=50",
                         "fuel.assignments.base-url=http://assignments.test",
                         "fuel.assignments.in-progress-state=IN_PROGRESS",
-                        "fuel.routes.base-url=http://routes.test", "fuel.routes.in-progress-status=IN_PROGRESS",
+                        "fuel.routes.base-url=http://routes.test", "fuel.routes.in-progress-status=EN_CURSO",
                         "fuel.http.timeout-ms=2000",
                         "fuel.circuit-breaker.failure-rate-threshold=50",
                         "fuel.circuit-breaker.sliding-window-size=10",

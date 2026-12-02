@@ -70,6 +70,7 @@ The service uses a **hexagonal architecture** (ports and adapters). The core (do
 
 Key decisions, from the G08 Software Architecture Document:
 - **Synchronous calls to G2 and G6:** 2 s timeout and Circuit Breaker. If either fails, the service answers 503 and stores nothing.
+  They go straight to each EC2, and the `Authorization` header (Cognito JWT) of the driver's request is forwarded, because G2 and G6 validate it. G6 is asked with `GET /route?asignacion_id={id}&estado=EN_CURSO` and answers the page in `contenido`.
 - **Transactional Outbox:** the events are saved in the same transaction as the fuel record and published to SNS right after the commit. A periodic run (`OUTBOX_RELAY_INTERVAL_MS`) retries the ones SNS did not receive.
 - **Anomaly rule:** an anomaly is a drop of more than 30 % against the vehicle average. It needs at least 2 previous efficiencies, and anomalous values never enter the average. Both values are configurable.
 - **Contract:** English and snake_case, dates in GMT-5, and a common error body (`code`, `message`, `timestamp`, `path`, `errors`).

@@ -4,21 +4,22 @@
       "name": "G6 - route in progress of the happy path assignment",
       "request": {
         "method": "GET",
-        "urlPath": "/routes",
+        "urlPath": "/route",
         "queryParameters": {
-          "assignment_id": { "equalTo": "a1111111-1111-4111-8111-111111111111" },
-          "status": { "equalTo": "IN_PROGRESS" }
+          "asignacion_id": { "equalTo": "a1111111-1111-4111-8111-111111111111" },
+          "estado": { "equalTo": "EN_CURSO" }
         }
       },
       "response": {
         "status": 200,
         "headers": { "Content-Type": "application/json" },
         "jsonBody": {
-          "content": [
+          "contenido": [
             {
               "id": "d1111111-1111-4111-8111-111111111111",
-              "assignment_id": "a1111111-1111-4111-8111-111111111111",
-              "status": "IN_PROGRESS"
+              "asignacion_id": "a1111111-1111-4111-8111-111111111111",
+              "vehiculo_id": "b1111111-1111-4111-8111-111111111111",
+              "estado": "EN_CURSO"
             }
           ],
           "page": 0,
@@ -30,11 +31,11 @@
     {
       "name": "G6 - any other assignment has no route in progress",
       "priority": 10,
-      "request": { "method": "GET", "urlPath": "/routes" },
+      "request": { "method": "GET", "urlPath": "/route" },
       "response": {
         "status": 200,
         "headers": { "Content-Type": "application/json" },
-        "jsonBody": { "content": [], "page": 0, "size": 20, "total": 0 }
+        "jsonBody": { "contenido": [], "page": 0, "size": 20, "total": 0 }
       }
     }
   ]
