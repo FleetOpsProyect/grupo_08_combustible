@@ -113,15 +113,14 @@ docker compose up --build
 | Prometheus | http://localhost:9090 |
 | Grafana (dashboard *Fuel Service (G08)*) | http://localhost:3000 |
 
-> **Note:** Assignments (G2) and Telemetry and Routes (G6) are not deployed yet. Docker Compose starts a **WireMock** container that simulates them; when the real services exist, only `ASSIGNMENTS_BASE_URL` and `ROUTES_BASE_URL` change. Locally and in CI `FUEL_EVENTS_TOPIC_ARN` is empty, so the events are written to the log instead of SNS.
+> **Note:** Telemetry and Routes (G6) is the real service (`ROUTES_BASE_URL`). Assignments (G2) is not reachable yet, so Docker Compose starts a **WireMock** container that simulates it; when it is, only `ASSIGNMENTS_BASE_URL` changes and WireMock is removed. Locally and in CI `FUEL_EVENTS_TOPIC_ARN` is empty, so the events are written to the log instead of SNS.
 
-Test data simulated by WireMock:
+Assignments simulated by WireMock (G2):
 
 | `assignment_id` | Result |
 |-----------------|--------|
-| `a1111111-1111-4111-8111-111111111111` | 201: assignment and route in progress |
+| `a1111111-1111-4111-8111-111111111111` | In progress; then the real G6 is asked for its route (201 if it has one, 409 `ROUTE_NOT_IN_PROGRESS` if not) |
 | `a2222222-2222-4222-8222-222222222222` | 409 `ASSIGNMENT_NOT_IN_PROGRESS` |
-| `a5555555-5555-4555-8555-555555555555` | 409 `ROUTE_NOT_IN_PROGRESS` |
 | `a4444444-4444-4444-8444-444444444444` | 503 `DEPENDENCY_UNAVAILABLE` (G2 answers after 3 s) |
 | any other id | 404 `ASSIGNMENT_NOT_FOUND` |
 
@@ -133,7 +132,7 @@ The service reads the `.env` file of the project root by itself, so the IDE need
 
 1. Open the project folder in IntelliJ. It is detected as a Maven project; set the **Project SDK to Java 21**.
 2. Copy the configuration: `cp .env.example .env`.
-3. Start the database and the G2/G6 simulator. Choose one option:
+3. Start the database and the G2 simulator. Choose one option:
    - **With Docker (only the dependencies):**
      ```bash
      docker compose up -d fuel-db dependencies-mock
@@ -342,14 +341,14 @@ Configure in *Settings → Secrets and variables → Actions*:
 ```
 fleetops-fuel-service/
 ├── .env.example                ← Every environment variable, documented
-├── docker-compose.yml          ← PostgreSQL 16 + WireMock (G2, G6) + the service
+├── docker-compose.yml          ← PostgreSQL 16 + WireMock (G2) + the service
 ├── docker-compose.prod.yml     ← Service + exporters on EC2, using the image from Docker Hub
 ├── Dockerfile                  ← Multi-stage build, non-root runtime user
 ├── checkstyle.xml              ← Local static analysis rules
 ├── pom.xml
 ├── .github/workflows/ci.yml    ← CI: tests, coverage, Checkstyle, build, SonarCloud, Qodo
 ├── .github/workflows/cd.yml    ← CD: Docker Hub + deployment to AWS EC2
-├── wiremock/mappings/          ← Simulated responses of Assignments (G2) and Routes (G6)
+├── wiremock/mappings/          ← Simulated responses of Assignments (G2)
 ├── monitoring/                 ← Prometheus scrape config, Grafana datasource and dashboard
 │   └── ec2/                    ← Local Prometheus + Grafana that monitor the EC2 instance (dojo)
 └── src/
