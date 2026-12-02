@@ -3,7 +3,6 @@ package co.edu.univalle.fleetops.fuel.adapter.out.persistence;
 import co.edu.univalle.fleetops.fuel.application.port.out.VehicleAveragePort;
 import co.edu.univalle.fleetops.fuel.domain.VehicleFuelAverage;
 import java.util.Optional;
-import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /** Outbound adapter: average efficiency per vehicle with Spring Data JPA. */
@@ -22,7 +21,7 @@ public class VehicleAverageJpaAdapter implements VehicleAveragePort {
     }
 
     @Override
-    public Optional<VehicleFuelAverage> findByVehicleId(UUID vehicleId) {
+    public Optional<VehicleFuelAverage> findByVehicleId(String vehicleId) {
         return repository.findById(vehicleId).map(VehicleAverageJpaAdapter::toDomain);
     }
 

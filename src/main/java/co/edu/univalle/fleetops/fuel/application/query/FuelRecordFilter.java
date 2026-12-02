@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /** Optional filters of the fuel record list. A null field means "no filter". */
 public record FuelRecordFilter(
-        UUID vehicleId,
+        String vehicleId,
         UUID assignmentId,
         UUID routeId,
         Boolean anomalousConsumption,

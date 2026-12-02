@@ -12,7 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Outbound adapter (Adapter and Anti-Corruption Layer): calls GET /assignment/{id} of Assignments (G2)
+ * Outbound adapter (Adapter and Anti-Corruption Layer): calls GET /assignment/{assignment_id} of Assignments (G2)
  * with a 2 s timeout and a Circuit Breaker, and translates the answer to {@link AssignmentInfo}.
  * A 404 is a valid answer (the assignment does not exist) and does not count as a failure of the circuit.
  */
@@ -29,7 +29,7 @@ public class AssignmentRestClient implements AssignmentPort {
      *
      * @param restClient      client with the base URL, timeouts and correlation id
      * @param circuitBreaker  circuit of this dependency
-     * @param inProgressState value of "state" that means the assignment is in progress
+     * @param inProgressState value of "status" that means the assignment is in progress (EN_CURSO)
      */
     public AssignmentRestClient(RestClient restClient, CircuitBreaker circuitBreaker, String inProgressState) {
         this.restClient = restClient;
@@ -53,7 +53,7 @@ public class AssignmentRestClient implements AssignmentPort {
                     .retrieve()
                     .body(AssignmentResponse.class);
             return Optional.ofNullable(response).map(body -> new AssignmentInfo(
-                    assignmentId, body.vehicleId(), body.driverId(), inProgressState.equalsIgnoreCase(body.state())));
+                    assignmentId, body.vehicleId(), body.driverId(), inProgressState.equalsIgnoreCase(body.status())));
         } catch (HttpClientErrorException.NotFound notFound) {
             return Optional.empty();
         }

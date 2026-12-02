@@ -23,10 +23,10 @@ fuel:
     batch-size: 50
   assignments:
     base-url: http://assignments.test
-    in-progress-state: IN_PROGRESS
+    in-progress-state: EN_CURSO
   routes:
     base-url: http://routes.test
-    in-progress-status: IN_PROGRESS
+    in-progress-status: EN_CURSO
   http:
     timeout-ms: 2000
   circuit-breaker:

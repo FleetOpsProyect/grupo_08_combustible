@@ -13,11 +13,11 @@ interface FuelRecordJpaRepository extends JpaRepository<FuelRecordEntity, UUID>,
         JpaSpecificationExecutor<FuelRecordEntity> {
 
     @Query("select max(f.odometerKm) from FuelRecordEntity f where f.vehicleId = :vehicleId")
-    BigDecimal findMaxOdometerKm(@Param("vehicleId") UUID vehicleId);
+    BigDecimal findMaxOdometerKm(@Param("vehicleId") String vehicleId);
 
-    Optional<FuelRecordEntity> findFirstByVehicleIdAndFullTankTrueOrderByOdometerKmDesc(UUID vehicleId);
+    Optional<FuelRecordEntity> findFirstByVehicleIdAndFullTankTrueOrderByOdometerKmDesc(String vehicleId);
 
     @Query("select coalesce(sum(f.gallonsPurchased), 0) from FuelRecordEntity f "
             + "where f.vehicleId = :vehicleId and f.odometerKm > :odometerKm")
-    BigDecimal sumGallonsAfter(@Param("vehicleId") UUID vehicleId, @Param("odometerKm") BigDecimal odometerKm);
+    BigDecimal sumGallonsAfter(@Param("vehicleId") String vehicleId, @Param("odometerKm") BigDecimal odometerKm);
 }

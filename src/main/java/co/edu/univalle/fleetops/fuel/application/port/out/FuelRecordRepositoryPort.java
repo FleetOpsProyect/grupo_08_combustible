@@ -22,7 +22,7 @@ public interface FuelRecordRepositoryPort {
      * @param vehicleId vehicle
      * @return the reading, or empty when the vehicle has no records
      */
-    Optional<BigDecimal> findLastOdometerKm(UUID vehicleId);
+    Optional<BigDecimal> findLastOdometerKm(String vehicleId);
 
     /**
      * Stretch since the last full tank of a vehicle.
@@ -30,7 +30,7 @@ public interface FuelRecordRepositoryPort {
      * @param vehicleId vehicle
      * @return the stretch, or empty when the vehicle never filled the tank
      */
-    Optional<TankSegment> findOpenTankSegment(UUID vehicleId);
+    Optional<TankSegment> findOpenTankSegment(String vehicleId);
 
     /**
      * Page of records plus the summary of every record that matches the filters (one aggregate query).
