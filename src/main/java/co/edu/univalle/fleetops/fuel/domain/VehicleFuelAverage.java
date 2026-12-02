@@ -3,13 +3,12 @@ package co.edu.univalle.fleetops.fuel.domain;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
-import java.util.UUID;
 
 /**
  * Domain entity: running average of the non anomalous efficiencies of a vehicle.
  * Kept as sum and count so it is updated without recalculating the whole history.
  */
-public record VehicleFuelAverage(UUID vehicleId, BigDecimal efficiencySum, int sampleCount) {
+public record VehicleFuelAverage(String vehicleId, BigDecimal efficiencySum, int sampleCount) {
 
     private static final int SCALE = 2;
 
@@ -27,7 +26,7 @@ public record VehicleFuelAverage(UUID vehicleId, BigDecimal efficiencySum, int s
      * @param vehicleId vehicle
      * @return an average with no samples
      */
-    public static VehicleFuelAverage empty(UUID vehicleId) {
+    public static VehicleFuelAverage empty(String vehicleId) {
         return new VehicleFuelAverage(vehicleId, BigDecimal.ZERO, 0);
     }
 

@@ -21,7 +21,7 @@ public class FuelRecordEntity {
     private UUID assignmentId;
 
     @Column(name = "vehicle_id", nullable = false)
-    private UUID vehicleId;
+    private String vehicleId;
 
     @Column(name = "driver_id", nullable = false)
     private UUID driverId;
@@ -54,7 +54,7 @@ public class FuelRecordEntity {
         // Required by JPA
     }
 
-    FuelRecordEntity(UUID id, UUID assignmentId, UUID vehicleId, UUID driverId, UUID routeId) {
+    FuelRecordEntity(UUID id, UUID assignmentId, String vehicleId, UUID driverId, UUID routeId) {
         this.id = id;
         this.assignmentId = assignmentId;
         this.vehicleId = vehicleId;
@@ -83,7 +83,7 @@ public class FuelRecordEntity {
         return assignmentId;
     }
 
-    UUID getVehicleId() {
+    String getVehicleId() {
         return vehicleId;
     }
 

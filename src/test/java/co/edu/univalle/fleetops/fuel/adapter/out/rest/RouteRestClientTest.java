@@ -30,17 +30,17 @@ class RouteRestClientTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         server = MockRestServiceServer.bindTo(builder).build();
-        client = new RouteRestClient(builder.build(), CircuitBreaker.ofDefaults("routes-test"), "IN_PROGRESS");
+        client = new RouteRestClient(builder.build(), CircuitBreaker.ofDefaults("routes-test"), "EN_CURSO");
     }
 
     @Test
     void should_return_first_route_in_progress() {
         // Given
-        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/routes")))
-                .andExpect(queryParam("assignment_id", ASSIGNMENT_ID.toString()))
-                .andExpect(queryParam("status", "IN_PROGRESS"))
+        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/route")))
+                .andExpect(queryParam("asignacion_id", ASSIGNMENT_ID.toString()))
+                .andExpect(queryParam("estado", "EN_CURSO"))
                 .andRespond(withSuccess("""
-                        {"content": [{"id": "%s", "status": "IN_PROGRESS"}], "page": 0, "size": 20, "total": 1}
+                        {"contenido": [{"id": "%s", "estado": "EN_CURSO"}], "page": 0, "size": 20, "total": 1}
                         """.formatted(ROUTE_ID), MediaType.APPLICATION_JSON));
 
         // When / Then
@@ -50,22 +50,22 @@ class RouteRestClientTest {
 
     @Test
     void should_return_empty_when_there_is_no_route_in_progress() {
-        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/routes")))
-                .andRespond(withSuccess("{\"content\": [], \"total\": 0}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/route")))
+                .andRespond(withSuccess("{\"contenido\": [], \"total\": 0}", MediaType.APPLICATION_JSON));
 
         assertThat(client.findRouteInProgress(ASSIGNMENT_ID)).isEmpty();
     }
 
     @Test
     void should_return_empty_when_body_is_empty() {
-        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/routes"))).andRespond(withSuccess());
+        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/route"))).andRespond(withSuccess());
 
         assertThat(client.findRouteInProgress(ASSIGNMENT_ID)).isEmpty();
     }
 
     @Test
     void should_fail_as_unavailable_when_routes_fails() {
-        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/routes"))).andRespond(withServerError());
+        server.expect(requestTo(Matchers.startsWith(BASE_URL + "/route"))).andRespond(withServerError());
 
         assertThatThrownBy(() -> client.findRouteInProgress(ASSIGNMENT_ID))
                 .isInstanceOf(DependencyUnavailableException.class)

@@ -11,7 +11,7 @@ import java.util.UUID;
 public record FuelRecordResponse(
         UUID id,
         UUID assignmentId,
-        UUID vehicleId,
+        String vehicleId,
         UUID driverId,
         UUID routeId,
         BigDecimal gallonsPurchased,

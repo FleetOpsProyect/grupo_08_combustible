@@ -79,7 +79,7 @@ public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
         UUID routeId = routePort.findRouteInProgress(assignmentId)
                 .orElseThrow(() -> new RouteNotInProgressException(assignmentId));
 
-        UUID vehicleId = assignment.vehicleId();
+        String vehicleId = assignment.vehicleId();
         FuelRecord.ensureOdometerIncreases(fuelRecordRepository.findLastOdometerKm(vehicleId), command.odometerKm());
 
         Optional<BigDecimal> efficiency = command.fullTank()
