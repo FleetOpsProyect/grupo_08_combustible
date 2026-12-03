@@ -74,6 +74,11 @@ fuel:
   # SNS topic fleetops_fuel_events; empty means the events are only written to the log (local and CI)
   events:
     topic-arn: ${FUEL_EVENTS_TOPIC_ARN:}
+  # Cognito JWT check of /fuel_records; an empty issuer turns it off (local and CI)
+  security:
+    cognito-issuer: ${COGNITO_ISSUER:}
+    driver-group: ${COGNITO_DRIVER_GROUP:DRIVER}
+    fleet-admin-group: ${COGNITO_FLEET_ADMIN_GROUP:FLEET_ADMIN}
   assignments:
     base-url: ${ASSIGNMENTS_BASE_URL}
     in-progress-state: ${ASSIGNMENT_IN_PROGRESS_STATE}

@@ -16,7 +16,7 @@ services:
     env_file:
       - .env
     ports:
-      - "${APP_PORT}:${SERVER_PORT}"
+      - "${APP_BIND_ADDRESS:-0.0.0.0}:${APP_PORT}:${SERVER_PORT}"
       - "${MANAGEMENT_PORT}:${MANAGEMENT_PORT}"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:$${SERVER_PORT}/health || exit 1"]
