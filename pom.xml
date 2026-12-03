@@ -23,6 +23,7 @@
         <springdoc.version>2.8.17</springdoc.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <aws-sdk.version>2.59.10</aws-sdk.version>
+        <nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
         <jacoco.version>0.8.15</jacoco.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>10.26.1</checkstyle.version>
@@ -56,6 +57,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Checks the Cognito JWT (signature with the public keys of the user pool, issuer and expiry) -->
+        <dependency>
+            <groupId>com.nimbusds</groupId>
+            <artifactId>nimbus-jose-jwt</artifactId>
+            <version>${nimbus-jose-jwt.version}</version>
         </dependency>
         <!-- API documentation: springdoc generates /v3/api-docs and its Scalar module renders it at /scalar -->
         <dependency>
