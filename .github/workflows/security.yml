@@ -54,16 +54,20 @@ jobs:
     permissions:
       contents: read
     env:
-      API_URL: ${{ vars.API_PUBLIC_URL || 'http://18.226.219.116:8088' }}
+      # Public address of the deployed API, kept as a repository variable
+      API_URL: ${{ vars.API_PUBLIC_URL }}
     steps:
-      - name: Prepare report folder
-        run: mkdir -p zap && chmod 777 zap
-
       - name: ZAP API scan in safe mode (passive, no attacks)
-        run: >
-          docker run --rm -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable
-          zap-api-scan.py -t "$API_URL/v3/api-docs" -f openapi -S -I
-          -r zap-report.html -J zap-report.json
+        run: |
+          set +e
+          docker run --name zap --entrypoint sh ghcr.io/zaproxy/zaproxy:stable -c \
+            "mkdir -p /zap/wrk && zap-api-scan.py -t '$API_URL/v3/api-docs' -f openapi -S -I \
+            -r zap-report.html -J zap-report.json"
+          status=$?
+          mkdir -p zap
+          docker cp zap:/zap/wrk/. zap/
+          docker rm zap > /dev/null
+          exit $status
 
       - name: Upload ZAP report
         if: always()
