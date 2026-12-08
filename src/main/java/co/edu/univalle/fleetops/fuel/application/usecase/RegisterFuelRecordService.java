@@ -5,6 +5,7 @@ import co.edu.univalle.fleetops.fuel.application.exception.AssignmentNotInProgre
 import co.edu.univalle.fleetops.fuel.application.exception.RouteNotInProgressException;
 import co.edu.univalle.fleetops.fuel.application.port.in.RegisterFuelRecordCommand;
 import co.edu.univalle.fleetops.fuel.application.port.in.RegisterFuelRecordUseCase;
+import co.edu.univalle.fleetops.fuel.application.port.out.AnomalyIdentityPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentInfo;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.FuelRecordRepositoryPort;
@@ -37,6 +38,7 @@ public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
     private final FuelRecordRepositoryPort fuelRecordRepository;
     private final VehicleAveragePort vehicleAveragePort;
     private final OutboxPort outboxPort;
+    private final AnomalyIdentityPort anomalyIdentityPort;
     private final EfficiencyCalculator efficiencyCalculator;
     private final AnomalyRule anomalyRule;
     private final Clock clock;
@@ -61,6 +63,7 @@ public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
         this.fuelRecordRepository = ports.fuelRecordRepository();
         this.vehicleAveragePort = ports.vehicleAveragePort();
         this.outboxPort = ports.outboxPort();
+        this.anomalyIdentityPort = ports.anomalyIdentityPort();
         this.efficiencyCalculator = calculator;
         this.anomalyRule = anomalyRule;
         this.clock = clock;
@@ -98,7 +101,8 @@ public class RegisterFuelRecordService implements RegisterFuelRecordUseCase {
 
         outboxPort.saveRecordRegistered(saved, now);
         if (anomalous) {
-            outboxPort.save(FuelAnomalyDetected.of(saved, average), now);
+            outboxPort.save(FuelAnomalyDetected.of(saved, average,
+                    anomalyIdentityPort.find(saved.vehicleId(), saved.driverId())), now);
         } else {
             efficiency.ifPresent(value -> vehicleAveragePort.save(average.register(value)));
         }

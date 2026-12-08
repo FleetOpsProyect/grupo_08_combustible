@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * [Archetype Convention Addition] Event publisher for local runs and CI, where there is no SNS topic:
- * writes the event to the log. {@link EventPublisherConfig} uses it when FUEL_EVENTS_TOPIC_ARN is empty.
+ * writes only event metadata to the log. {@link EventPublisherConfig} uses it when FUEL_EVENTS_TOPIC_ARN is empty.
  */
 public class LoggingEventPublisherAdapter implements EventPublisherPort {
 
@@ -15,7 +15,7 @@ public class LoggingEventPublisherAdapter implements EventPublisherPort {
 
     @Override
     public void publish(OutboxMessage message) {
-        LOG.info("Event written to log (FUEL_EVENTS_TOPIC_ARN empty): event_type={} event_id={} payload={}",
-                message.eventType(), message.eventId(), message.payload());
+        LOG.info("Event written to log (FUEL_EVENTS_TOPIC_ARN empty): event_type={} event_id={}",
+                message.eventType(), message.eventId());
     }
 }

@@ -195,6 +195,11 @@ Request body of `POST /fuel_records`:
 | `fuel_record_registered_event` | Every fuel record stored (201) | Reports (G10), for its fuel projection |
 | `fuel_anomaly_detected_event`  | The fuel record is anomalous consumption | Notifications (G4) |
 
+- Anomaly events include `data.vehicle_plate` (G7 `GET /vehicles/{id}`, field `plate`) and
+  `data.driver_name` (G9 `GET /drivers/{id}`, field `full_name`). Configure trusted internal
+  `VEHICLES_BASE_URL` and `DRIVERS_BASE_URL` in the service environment. No caller JWT is forwarded to these
+  services. An unavailable lookup produces `null` for that field without blocking the alert; existing IDs
+  remain available for the notification fallback. Normal refuelings do not call G7 or G9.
 - Both use the shared envelope: `event_id`, `event_type`, `occurred_at`, `source`, `correlation_id`, `data`.
 - The message is the raw JSON and the event name also goes in the `event_type` message attribute. Each consumer subscribes its standard SQS queue with a filter policy on it and raw message delivery.
 - Delivery is at least once: consumers deduplicate by `event_id`.

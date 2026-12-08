@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.fuel.application.usecase;
 
+import co.edu.univalle.fleetops.fuel.application.port.out.AnomalyIdentityPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.FuelRecordRepositoryPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.OutboxPort;
@@ -13,7 +14,8 @@ public record RegisterFuelRecordPorts(
         RoutePort routePort,
         FuelRecordRepositoryPort fuelRecordRepository,
         VehicleAveragePort vehicleAveragePort,
-        OutboxPort outboxPort) {
+        OutboxPort outboxPort,
+        AnomalyIdentityPort anomalyIdentityPort) {
 
     public RegisterFuelRecordPorts {
         Objects.requireNonNull(assignmentPort, "assignmentPort");
@@ -21,5 +23,6 @@ public record RegisterFuelRecordPorts(
         Objects.requireNonNull(fuelRecordRepository, "fuelRecordRepository");
         Objects.requireNonNull(vehicleAveragePort, "vehicleAveragePort");
         Objects.requireNonNull(outboxPort, "outboxPort");
+        Objects.requireNonNull(anomalyIdentityPort, "anomalyIdentityPort");
     }
 }
