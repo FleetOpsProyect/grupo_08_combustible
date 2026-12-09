@@ -20,12 +20,14 @@ import co.edu.univalle.fleetops.fuel.application.exception.AssignmentNotFoundExc
 import co.edu.univalle.fleetops.fuel.application.exception.AssignmentNotInProgressException;
 import co.edu.univalle.fleetops.fuel.application.exception.RouteNotInProgressException;
 import co.edu.univalle.fleetops.fuel.application.port.in.RegisterFuelRecordCommand;
+import co.edu.univalle.fleetops.fuel.application.port.out.AnomalyIdentityPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentInfo;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.FuelRecordRepositoryPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.OutboxPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.RoutePort;
 import co.edu.univalle.fleetops.fuel.application.port.out.VehicleAveragePort;
+import co.edu.univalle.fleetops.fuel.domain.AnomalyIdentity;
 import co.edu.univalle.fleetops.fuel.domain.EfficiencyCalculator;
 import co.edu.univalle.fleetops.fuel.domain.FuelAnomalyDetected;
 import co.edu.univalle.fleetops.fuel.domain.FuelRecord;
@@ -54,13 +56,15 @@ class RegisterFuelRecordServiceTest {
     private VehicleAveragePort vehicleAveragePort;
     @Mock
     private OutboxPort outboxPort;
+    @Mock
+    private AnomalyIdentityPort anomalyIdentityPort;
 
     private RegisterFuelRecordService service;
 
     @BeforeEach
     void setUp() {
         RegisterFuelRecordPorts ports = new RegisterFuelRecordPorts(assignmentPort, routePort,
-                fuelRecordRepository, vehicleAveragePort, outboxPort);
+                fuelRecordRepository, vehicleAveragePort, outboxPort, anomalyIdentityPort);
         service = new RegisterFuelRecordService(ports, new EfficiencyCalculator(),
                 new ThresholdAnomalyRule(decimal("30"), 2), FIXED_CLOCK, () -> FUEL_RECORD_ID);
     }
@@ -97,6 +101,7 @@ class RegisterFuelRecordServiceTest {
         assertThat(result.routeId()).isEqualTo(ROUTE_ID);
         assertThat(result.efficiencyKmPerGallon()).isEqualByComparingTo("20.00");
         assertThat(result.anomalousConsumption()).isFalse();
+        verifyNoInteractions(anomalyIdentityPort);
         assertThat(result.recordedAt()).isEqualTo(NOW);
         ArgumentCaptor<VehicleFuelAverage> savedAverage = ArgumentCaptor.forClass(VehicleFuelAverage.class);
         verify(vehicleAveragePort).save(savedAverage.capture());
@@ -114,13 +119,19 @@ class RegisterFuelRecordServiceTest {
         when(vehicleAveragePort.findByVehicleId(VEHICLE_ID))
                 .thenReturn(Optional.of(new VehicleFuelAverage(VEHICLE_ID, decimal("40.00"), 2)));
 
+        when(anomalyIdentityPort.find(VEHICLE_ID, DRIVER_ID))
+                .thenReturn(new AnomalyIdentity("ABC123", "Sample Driver"));
+
         // When
         FuelRecord result = service.register(fullTankAt("45100.0", "12.500"));
 
         // Then
         assertThat(result.anomalousConsumption()).isTrue();
+        verify(anomalyIdentityPort).find(VEHICLE_ID, DRIVER_ID);
         ArgumentCaptor<FuelAnomalyDetected> event = ArgumentCaptor.forClass(FuelAnomalyDetected.class);
         verify(outboxPort).save(event.capture(), any());
+        assertThat(event.getValue().vehiclePlate()).isEqualTo("ABC123");
+        assertThat(event.getValue().driverName()).isEqualTo("Sample Driver");
         assertThat(event.getValue().averageEfficiencyKmPerGallon()).isEqualByComparingTo("20.00");
         verify(outboxPort).saveRecordRegistered(result, NOW);
         verify(vehicleAveragePort, never()).save(any());
@@ -231,7 +242,7 @@ class RegisterFuelRecordServiceTest {
     void should_reject_missing_ports() {
         // Given / When / Then
         assertThatThrownBy(() -> new RegisterFuelRecordPorts(null, routePort, fuelRecordRepository,
-                vehicleAveragePort, outboxPort))
+                vehicleAveragePort, outboxPort, anomalyIdentityPort))
                 .isInstanceOf(NullPointerException.class);
     }
 }
