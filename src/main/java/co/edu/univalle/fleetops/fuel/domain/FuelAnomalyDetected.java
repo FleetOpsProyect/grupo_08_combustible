@@ -14,6 +14,8 @@ public record FuelAnomalyDetected(
         String vehicleId,
         UUID driverId,
         UUID routeId,
+        String vehiclePlate,
+        String driverName,
         BigDecimal efficiencyKmPerGallon,
         BigDecimal averageEfficiencyKmPerGallon,
         BigDecimal gallonsPurchased,
@@ -25,15 +27,19 @@ public record FuelAnomalyDetected(
      *
      * @param fuelRecord the anomalous fuel record
      * @param average    vehicle average it was compared with
+     * @param identity  display details if available
      * @return the domain event
      */
-    public static FuelAnomalyDetected of(FuelRecord fuelRecord, VehicleFuelAverage average) {
+    public static FuelAnomalyDetected of(FuelRecord fuelRecord, VehicleFuelAverage average,
+                                         AnomalyIdentity identity) {
         return new FuelAnomalyDetected(
                 fuelRecord.id(),
                 fuelRecord.assignmentId(),
                 fuelRecord.vehicleId(),
                 fuelRecord.driverId(),
                 fuelRecord.routeId(),
+                identity.vehiclePlate(),
+                identity.driverName(),
                 fuelRecord.efficiencyKmPerGallon(),
                 average.averageKmPerGallon(),
                 fuelRecord.gallonsPurchased(),

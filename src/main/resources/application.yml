@@ -85,6 +85,10 @@ fuel:
   routes:
     base-url: ${ROUTES_BASE_URL}
     in-progress-status: ${ROUTE_IN_PROGRESS_STATUS}
+  vehicles:
+    base-url: ${VEHICLES_BASE_URL:}
+  drivers:
+    base-url: ${DRIVERS_BASE_URL:}
   http:
     timeout-ms: ${HTTP_TIMEOUT_MS}
   circuit-breaker:

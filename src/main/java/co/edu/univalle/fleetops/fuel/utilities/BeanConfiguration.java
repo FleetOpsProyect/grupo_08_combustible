@@ -1,5 +1,6 @@
 package co.edu.univalle.fleetops.fuel.utilities;
 
+import co.edu.univalle.fleetops.fuel.application.port.out.AnomalyIdentityPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.AssignmentPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.EventPublisherPort;
 import co.edu.univalle.fleetops.fuel.application.port.out.FuelRecordRepositoryPort;
@@ -47,12 +48,13 @@ public class BeanConfiguration {
                                                         FuelRecordRepositoryPort fuelRecordRepository,
                                                         VehicleAveragePort vehicleAveragePort,
                                                         OutboxPort outboxPort,
+                                                        AnomalyIdentityPort anomalyIdentityPort,
                                                         EfficiencyCalculator efficiencyCalculator,
                                                         AnomalyRule anomalyRule,
                                                         Clock clock,
                                                         Supplier<UUID> idGenerator) {
         RegisterFuelRecordPorts ports = new RegisterFuelRecordPorts(assignmentPort, routePort,
-                fuelRecordRepository, vehicleAveragePort, outboxPort);
+                fuelRecordRepository, vehicleAveragePort, outboxPort, anomalyIdentityPort);
         return new RegisterFuelRecordService(ports, efficiencyCalculator, anomalyRule, clock, idGenerator);
     }
 

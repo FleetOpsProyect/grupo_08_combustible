@@ -1,6 +1,7 @@
 package co.edu.univalle.fleetops.fuel.adapter.out.persistence;
 
 import co.edu.univalle.fleetops.fuel.domain.FuelAnomalyDetected;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import java.math.BigDecimal;
@@ -29,8 +30,8 @@ record FuelAnomalyDetectedMessage(
                                          FuelAnomalyDetected event) {
         return new FuelAnomalyDetectedMessage(eventId, EVENT_TYPE, occurredAt, SERVICE_SLUG, correlationId, new Data(
                 event.fuelRecordId(), event.assignmentId(), event.vehicleId(), event.driverId(), event.routeId(),
-                event.efficiencyKmPerGallon(), event.averageEfficiencyKmPerGallon(), event.gallonsPurchased(),
-                event.totalCost(), event.recordedAt()));
+                event.vehiclePlate(), event.driverName(), event.efficiencyKmPerGallon(),
+                event.averageEfficiencyKmPerGallon(), event.gallonsPurchased(), event.totalCost(), event.recordedAt()));
     }
 
     /** Payload ("data") of the event. */
@@ -41,6 +42,8 @@ record FuelAnomalyDetectedMessage(
             String vehicleId,
             UUID driverId,
             UUID routeId,
+            @JsonInclude(JsonInclude.Include.ALWAYS) String vehiclePlate,
+            @JsonInclude(JsonInclude.Include.ALWAYS) String driverName,
             BigDecimal efficiencyKmPerGallon,
             BigDecimal averageEfficiencyKmPerGallon,
             BigDecimal gallonsPurchased,

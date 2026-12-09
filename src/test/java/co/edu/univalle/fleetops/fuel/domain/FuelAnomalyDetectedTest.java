@@ -19,7 +19,8 @@ class FuelAnomalyDetectedTest {
         VehicleFuelAverage average = new VehicleFuelAverage(VEHICLE_ID, decimal("40.00"), 2);
 
         // When
-        FuelAnomalyDetected event = FuelAnomalyDetected.of(anomalousRecord, average);
+        FuelAnomalyDetected event = FuelAnomalyDetected.of(anomalousRecord, average,
+                new AnomalyIdentity("ABC123", "Sample Driver"));
 
         // Then
         assertThat(event.fuelRecordId()).isEqualTo(FUEL_RECORD_ID);

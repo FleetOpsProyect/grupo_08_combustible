@@ -14,6 +14,7 @@ import co.edu.univalle.fleetops.fuel.application.query.FuelRecordFilter;
 import co.edu.univalle.fleetops.fuel.application.query.FuelRecordPage;
 import co.edu.univalle.fleetops.fuel.application.query.PageQuery;
 import co.edu.univalle.fleetops.fuel.crosscutting.CorrelationIdFilter;
+import co.edu.univalle.fleetops.fuel.domain.AnomalyIdentity;
 import co.edu.univalle.fleetops.fuel.domain.FuelAnomalyDetected;
 import co.edu.univalle.fleetops.fuel.domain.FuelRecord;
 import co.edu.univalle.fleetops.fuel.domain.VehicleFuelAverage;
@@ -179,7 +180,8 @@ class PersistenceAdaptersIntegrationTest {
 
         // When
         try {
-            outbox.save(FuelAnomalyDetected.of(anomalous, average), NOW);
+            outbox.save(FuelAnomalyDetected.of(anomalous, average,
+                    new AnomalyIdentity("ABC123", "Sample Driver")), NOW);
         } finally {
             MDC.remove(CorrelationIdFilter.MDC_KEY);
         }
@@ -193,6 +195,7 @@ class PersistenceAdaptersIntegrationTest {
                 .contains("\"event_type\"", "\"occurred_at\"", "\"source\"", "\"fuel\"")
                 .contains("\"correlation_id\":\"corr-fuel-1\"")
                 .contains("\"fuel_record_id\"", "\"average_efficiency_km_per_gallon\"")
+                .contains("\"vehicle_plate\":\"ABC123\"", "\"driver_name\":\"Sample Driver\"")
                 .contains("-05:00");
 
         outbox.markPublished(message.eventId(), NOW);
@@ -227,7 +230,8 @@ class PersistenceAdaptersIntegrationTest {
         VehicleFuelAverage average = new VehicleFuelAverage(VEHICLE_ID, decimal("40.00"), 2);
 
         // When
-        outbox.save(FuelAnomalyDetected.of(anomalous, average), NOW);
+        outbox.save(FuelAnomalyDetected.of(anomalous, average,
+                    new AnomalyIdentity(null, null)), NOW);
 
         // Then
         assertThat(outbox.findPending(10).get(0).payload()).containsPattern("\"correlation_id\":\"[0-9a-f-]{36}\"");
